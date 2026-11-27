@@ -7,6 +7,20 @@ finance.hazdeen.xyz {
         reverse_proxy 127.0.0.1:8003
     }
 
+    redir /moi-finansy-1.5.1.apk /moi-finansy.apk 302
+
+    @apk path *.apk
+    handle @apk {
+        root * /var/www/smart-finance/frontend/dist
+        header {
+            Content-Type application/vnd.android.package-archive
+            Content-Disposition attachment
+            Cache-Control no-cache
+            match status 2xx
+        }
+        file_server
+    }
+
     handle {
         root * /var/www/smart-finance/frontend/dist
         try_files {path} /index.html

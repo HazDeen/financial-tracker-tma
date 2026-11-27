@@ -7,6 +7,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.services.company_import import extract_figures
 
 
+def text_pdf(stream):
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>',
+               b'<< /Length ' + str(len(stream)).encode() + b' >>\nstream\n' + stream + b'\nendstream']
+    content = b'%PDF-1.4\n'
+    offsets = [0]
+    for index, obj in enumerate(objects, 1):
+        offsets.append(len(content))
+        content += f'{index} 0 obj\n'.encode() + obj + b'\nendobj\n'
+    xref = len(content)
+    content += b'xref\n0 6\n0000000000 65535 f \n'
+    for offset in offsets[1:]:
+        content += f'{offset:010d} 00000 n \n'.encode()
+    return content + f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'.encode()
+
+
 class CompanyImportTests(unittest.TestCase):
     def test_russian_scaled_csv_and_loss(self):
         content = 'Показатель;Значение\nЕдиницы;млн руб.\nВыручка;100,5\nЧистая прибыль;(2,5)\nКапитал;50\n'.encode('cp1251')
@@ -48,22 +65,23 @@ class CompanyImportTests(unittest.TestCase):
     def test_real_pdf_text_extraction(self):
         # Minimal real PDF exercises pdfplumber, not a mocked extraction result.
         stream = b'BT /F1 12 Tf 50 750 Td (Revenue 1000 900) Tj 0 -20 Td (Net income 100 90) Tj ET'
-        objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-                   b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-                   b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-                   b'<< /Length ' + str(len(stream)).encode() + b' >>\nstream\n' + stream + b'\nendstream']
-        content = b'%PDF-1.4\n'
-        offsets = [0]
-        for index, obj in enumerate(objects, 1):
-            offsets.append(len(content))
-            content += f'{index} 0 obj\n'.encode() + obj + b'\nendobj\n'
-        xref = len(content)
-        content += b'xref\n0 6\n0000000000 65535 f \n'
-        for offset in offsets[1:]:
-            content += f'{offset:010d} 00000 n \n'.encode()
-        content += f'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF'.encode()
+        content = text_pdf(stream)
         self.assertEqual(extract_figures(content, '.pdf')['metrics'], {'revenue': '1000', 'netIncome': '100'})
         self.assertEqual(extract_figures(content, '.pdf', 1)['metrics'], {'revenue': '900', 'netIncome': '90'})
+
+    def test_pdf_uses_ruble_statement_units_and_skips_note_numbers(self):
+        stream = (b'BT /F1 12 Tf 1 0 0 1 50 750 Tm (Consolidated statement of financial position) Tj '
+                  b'1 0 0 1 50 720 Tm (In millions of RUB) Tj 1 0 0 1 275 720 Tm (Notes) Tj '
+                  b'1 0 0 1 421.2 720 Tm (2025) Tj 1 0 0 1 521.2 720 Tm (2024) Tj '
+                  b'1 0 0 1 50 700 Tm (Cash) Tj 1 0 0 1 275 700 Tm (4, 6) Tj '
+                  b'1 0 0 1 399.6 700 Tm (594 798) Tj 1 0 0 1 499.6 700 Tm (262 368) Tj '
+                  b'1 0 0 1 50 650 Tm (Currency risk in USD and EUR. Capital limits in billions of RUB.) Tj ET')
+        content = text_pdf(stream)
+        self.assertEqual(extract_figures(content, '.pdf')['metrics'], {'cash': '594798000000'})
+        self.assertEqual(extract_figures(content, '.pdf', 1)['metrics'], {'cash': '262368000000'})
+        foreign = text_pdf(stream.replace(b'millions of RUB', b'millions of USD'))
+        with self.assertRaisesRegex(ValueError, 'иностранной валюте'):
+            extract_figures(foreign, '.pdf')
 
     def test_empty_or_broken_pdf(self):
         with self.assertRaises(ValueError):

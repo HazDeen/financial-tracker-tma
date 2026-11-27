@@ -27,5 +27,5 @@ class ReadinessTests(unittest.TestCase):
 
     def test_readiness_timeout_has_actionable_error(self):
         with patch.object(module, 'fetch', return_value=(502, '')), patch.object(module.time, 'monotonic', side_effect=[0, 60]):
-            with self.assertRaisesRegex(module.CheckError, 'pm2 logs smart-finance-api'):
+            with self.assertRaisesRegex(module.CheckError, 'Check backend service logs'):
                 module.wait_for_json('http://test/api', lambda data: True)

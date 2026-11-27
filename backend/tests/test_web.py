@@ -113,6 +113,25 @@ class UploadLimitTests(unittest.IsolatedAsyncioTestCase):
 
 
 class RoutingTests(unittest.TestCase):
+    def test_legacy_download_redirects_to_published_apk(self):
+        from fastapi import FastAPI
+        from main import FrontendFiles
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            legacy = "/moi-finansy-1.5.1.apk"
+            (root / legacy.lstrip("/")).write_bytes(b"previous APK")
+            website = FastAPI()
+            website.mount("/", FrontendFiles(directory=root))
+            with TestClient(website) as client:
+                self.assertEqual(client.get(legacy).content, b"previous APK")
+                (root / "moi-finansy.apk").write_bytes(b"current APK")
+                for method in ("GET", "HEAD"):
+                    response = client.request(method, legacy, follow_redirects=False)
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response.headers["location"], "/moi-finansy.apk")
+                self.assertEqual(client.get(legacy).content, b"current APK")
+
     def test_api_root_and_unknown_routes_never_return_frontend(self):
         with TestClient(app) as client:
             for path in ['/api', '/api/', '/api/health']:

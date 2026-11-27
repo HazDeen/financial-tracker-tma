@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import defaultdict, deque
 from time import monotonic
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
@@ -76,5 +76,15 @@ async def api_not_found(path: str):
 
 
 frontend_dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+class FrontendFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        if (path == "moi-finansy-1.5.1.apk" and scope["method"] in {"GET", "HEAD"}
+                and (Path(self.directory) / "moi-finansy.apk").is_file()):
+            return RedirectResponse("/moi-finansy.apk", status_code=302, headers={"Cache-Control": "no-cache"})
+        return await super().get_response(path, scope)
+
+
 if frontend_dist.is_dir():
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="web")
+    app.mount("/", FrontendFiles(directory=frontend_dist, html=True), name="web")

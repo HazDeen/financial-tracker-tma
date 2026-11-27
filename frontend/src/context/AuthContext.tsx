@@ -70,19 +70,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {connectionError && <div className="auth-error" role="alert">{connectionError} <button type="button" onClick={check}>Повторить</button></div>}
       <form onSubmit={async event => {
         event.preventDefault(); setError('');
+        const username = login.trim();
+        if (!/^[a-zA-Z0-9_.-]{3,64}$/.test(username)) {
+          setError('Введите логин латиницей. Допустимы 3–64 символа: буквы A–Z, цифры, точка, дефис и подчёркивание.');
+          event.currentTarget.querySelector<HTMLInputElement>('#login')?.focus();
+          return;
+        }
         if ((register || recover) && password !== confirmation) { setError('Пароли не совпадают'); return; }
         setBusy(true);
         try {
-          if (recover || register) { setPendingAccount(await (recover ? AuthService.resetPassword(login, password, recoveryCode) : AuthService.register(login, password))); setSaved(false); }
-          else update(await AuthService.login(login, password));
+          if (recover || register) { setPendingAccount(await (recover ? AuthService.resetPassword(username, password, recoveryCode) : AuthService.register(username, password))); setSaved(false); }
+          else update(await AuthService.login(username, password));
           setPassword(''); setConfirmation('');
         }
         catch (err) { setError(errorMessage(err)); }
         finally { setBusy(false); }
       }}>
         <label htmlFor="login">Логин</label>
-        <input id="login" autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={64} pattern="[a-zA-Z0-9_.\-]+" value={login} onChange={event => setLogin(event.target.value)} placeholder="Например, alex.finance" />
-        <small>От 3 символов: латинские буквы, цифры, точка, дефис.</small>
+        <input id="login" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required aria-describedby="login-hint" value={login} onChange={event => { setLogin(event.target.value); setError(''); }} placeholder="Например, alex.finance" />
+        <small id="login-hint">3–64 символа. Латинские буквы, цифры, точка, дефис и подчёркивание.</small>
         {recover && <><label htmlFor="recovery-code">Код восстановления</label><input id="recovery-code" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={128} value={recoveryCode} onChange={event => setRecoveryCode(event.target.value)} /></>}
         <label htmlFor="password">{recover ? 'Новый пароль' : 'Пароль'}</label>
         <input id="password" type="password" autoComplete={register || recover ? 'new-password' : 'current-password'} required minLength={8} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder="Не менее 8 символов" />

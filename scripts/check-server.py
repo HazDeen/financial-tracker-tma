@@ -40,7 +40,7 @@ def wait_for_json(url, predicate, timeout=60):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             reason = f'HTTP {status}' if status else body
-            raise CheckError(f'{url}: backend did not become ready within {timeout}s ({reason}). Run: pm2 logs smart-finance-api --lines 60 --nostream')
+            raise CheckError(f'{url}: backend did not become ready within {timeout}s ({reason}). Check backend service logs.')
         if not waiting:
             print('Waiting for backend startup: ' + url, flush=True)
             waiting = True
