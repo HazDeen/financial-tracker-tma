@@ -140,7 +140,7 @@ curl --fail --show-error https://finance.hazbit.ru/api/health
 curl --fail --show-error --output /dev/null https://finance.hazbit.ru/
 ```
 
-Откройте `https://finance.hazbit.ru`, войдите под старым логином и сверьте операции и остатки. На новом домене нужно войти заново: прежняя cookie осталась в браузере на старом домене. Выпущенный APK 1.5.2 и блок его скачивания по-прежнему используют `finance.hazdeen.xyz`. Чтобы приложение Android работало с новым API, нужен APK, собранный для `finance.hazbit.ru`.
+Откройте `https://finance.hazbit.ru`, войдите под старым логином и сверьте операции и остатки. На новом домене нужно войти заново: прежняя cookie осталась в браузере на старом домене. Для Android установите [версию 1.5.3](../android/RELEASE-1.5.3.md) с адресом нового API.
 
 Если сайт или сертификат ещё недоступны, посмотрите `docker compose logs --tail=100 caddy app`. Для PostgreSQL дополнительно проверьте `docker compose logs --tail=100 db`.
 

@@ -130,7 +130,10 @@ class RoutingTests(unittest.TestCase):
                     response = client.request(method, legacy, follow_redirects=False)
                     self.assertEqual(response.status_code, 302)
                     self.assertEqual(response.headers["location"], "/moi-finansy.apk")
-                self.assertEqual(client.get(legacy).content, b"current APK")
+                download = client.get(legacy)
+                self.assertEqual(download.content, b"current APK")
+                self.assertEqual(download.headers["content-type"], "application/vnd.android.package-archive")
+                self.assertEqual(download.headers["cache-control"], "no-cache")
 
     def test_api_root_and_unknown_routes_never_return_frontend(self):
         with TestClient(app) as client:

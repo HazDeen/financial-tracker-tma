@@ -12,3 +12,4 @@ __pycache__/
 
 # Local previews and generated release packages
 /output/
+/frontend/public/moi-finansy.apk

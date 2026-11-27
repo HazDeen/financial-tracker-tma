@@ -12,7 +12,7 @@ import java.util.Collections;
 
 /** Bundled UI and remote API share one HTTPS origin, preserving HttpOnly session cookies. */
 public class MainActivity extends Activity {
-    private static final String HOST = "finance.hazdeen.xyz";
+    private static final String HOST = "finance.hazbit.ru";
     private static final String PREFIX = "/__android__/";
     private static final String START = "https://" + HOST + PREFIX + "index.html";
     private WebView web;

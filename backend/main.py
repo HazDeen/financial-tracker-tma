@@ -83,7 +83,12 @@ class FrontendFiles(StaticFiles):
         if (path == "moi-finansy-1.5.1.apk" and scope["method"] in {"GET", "HEAD"}
                 and (Path(self.directory) / "moi-finansy.apk").is_file()):
             return RedirectResponse("/moi-finansy.apk", status_code=302, headers={"Cache-Control": "no-cache"})
-        return await super().get_response(path, scope)
+        response = await super().get_response(path, scope)
+        if path == "moi-finansy.apk":
+            response.headers["Cache-Control"] = "no-cache"
+            if response.status_code == 200:
+                response.headers["Content-Type"] = "application/vnd.android.package-archive"
+        return response
 
 
 if frontend_dist.is_dir():

@@ -17,3 +17,4 @@
 **/.env.*
 **/__pycache__
 **/*.apk
+!frontend/public/moi-finansy.apk

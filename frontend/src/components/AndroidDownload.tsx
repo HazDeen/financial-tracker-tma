@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 
-const APK_URL = 'https://finance.hazdeen.xyz/moi-finansy.apk';
+const APK_URL = '/moi-finansy.apk';
 const QR_URL = `${import.meta.env.BASE_URL}android-download-qr.svg`;
 
 export function AndroidDownload() {
