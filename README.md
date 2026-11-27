@@ -73,6 +73,8 @@ npm run build --prefix frontend
 
 ## Размещение на сервере
 
+[Docker Compose для `finance.hazbit.ru`](deploy/docker.md) включает Caddy с HTTPS и команды переноса PostgreSQL или SQLite со старого сервера.
+
 Приложение готово к размещению; удалённый сервер этим изменением не обновляется. Для PostgreSQL:
 
 ```sh

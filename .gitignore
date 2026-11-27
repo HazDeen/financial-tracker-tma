@@ -5,6 +5,10 @@ __pycache__/
 *.db
 *.db-shm
 *.db-wal
+/.env
+*.dump
+*.sqlite3
+*.sqlite
 
 # Local previews and generated release packages
 /output/
